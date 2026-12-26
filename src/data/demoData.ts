@@ -1,64 +1,137 @@
-import type { ActivityEvent, DocumentRequest, Enrollment, Grade, MissingRequirement, Profile, Section, Student, Subject } from '../types'
+import type { ActivityEvent, DocumentRequest, Enrollment, Grade, MissingRequirement, Profile, Section, SectionSubject, Student, Subject } from '../types'
+
+const staffProfiles: Profile[] = [
+  { id: 'profile-admin', fullName: 'Mara Santos', email: 'admin@eskwelahub.demo', role: 'admin' },
+  { id: 'profile-teacher-7', fullName: 'Gina Cruz', email: 'gina@eskwelahub.demo', role: 'teacher' },
+  { id: 'profile-teacher-8', fullName: 'Mark Villanueva', email: 'mark@eskwelahub.demo', role: 'teacher' },
+  { id: 'profile-teacher', fullName: 'Paolo Reyes', email: 'teacher@eskwelahub.demo', role: 'teacher' },
+  { id: 'profile-teacher-10', fullName: 'Leah Navarro', email: 'leah@eskwelahub.demo', role: 'teacher' },
+  { id: 'profile-teacher-11', fullName: 'Joel Santos', email: 'joel@eskwelahub.demo', role: 'teacher' },
+  { id: 'profile-teacher-12', fullName: 'Rina Dizon', email: 'rina@eskwelahub.demo', role: 'teacher' },
+]
+
+const gradeNames: Record<number, [string, string]> = {
+  7: ['Sampaguita', 'Rosal'],
+  8: ['Orchid', 'Jasmine'],
+  9: ['Mahogany', 'Molave'],
+  10: ['Narra', 'Acacia'],
+  11: ['Emerald', 'Sapphire'],
+  12: ['Amethyst', 'Topaz'],
+}
+const teacherByGrade: Record<number, string> = {
+  7: 'profile-teacher-7', 8: 'profile-teacher-8', 9: 'profile-teacher',
+  10: 'profile-teacher-10', 11: 'profile-teacher-11', 12: 'profile-teacher-12',
+}
+
+export const sections: Section[] = [7, 8, 9, 10, 11, 12].flatMap((gradeLevel) =>
+  gradeNames[gradeLevel].map((name, index) => ({
+    id: `section-${gradeLevel}${index === 0 ? 'a' : 'b'}`,
+    name,
+    gradeLevel,
+    adviserId: teacherByGrade[gradeLevel],
+    schoolYear: '2026-2027',
+    capacity: 30,
+  })),
+)
+
+const firstNames = ['Ana', 'Luis', 'Bea', 'Noah', 'Mika', 'Carlo', 'Ella', 'Jomar', 'Kyla', 'Nico', 'Trisha', 'Diego', 'Sofia', 'Rafael', 'Mina', 'Paolo', 'Lara', 'Ethan', 'Tala', 'Marco']
+const lastNames = ['Dela Cruz', 'Mendoza', 'Garcia', 'Ramos', 'Flores', 'Santos']
+const forcedGrades = [9, 9, 8, 10, 9]
+const gradeLevels = [...forcedGrades, ...[7, 8, 9, 10, 11, 12].flatMap((gradeLevel) => Array.from({ length: 20 - forcedGrades.filter((forced) => forced === gradeLevel).length }, () => gradeLevel))]
+const studentsSeed = Array.from({ length: 120 }, (_, index) => {
+  const gradeLevel = gradeLevels[index]
+  const inGrade = gradeLevels.slice(0, index).filter((level) => level === gradeLevel).length
+  const section = sections.find((item) => item.id === `section-${gradeLevel}${inGrade < 10 ? 'a' : 'b'}`)!
+  const ordinal = index + 1
+  return {
+    id: `student-${String(ordinal).padStart(3, '0')}`,
+    profileId: `profile-student-${String(ordinal).padStart(3, '0')}`,
+    studentNumber: `2026-${String(ordinal).padStart(4, '0')}`,
+    gradeLevel,
+    sectionId: section.id,
+    status: 'active' as const,
+    guardianName: `${firstNames[(index + 7) % firstNames.length]} ${lastNames[(index + 2) % lastNames.length]}`,
+    guardianContact: `0917 555 ${String(1000 + ordinal).slice(-4, -2)} ${String(1000 + ordinal).slice(-2)}`,
+    studentName: `${firstNames[index % firstNames.length]} ${lastNames[Math.floor(index / firstNames.length) % lastNames.length]}`,
+  }
+})
 
 export const profiles: Profile[] = [
-  { id: 'profile-admin', fullName: 'Mara Santos', email: 'admin@eskwelahub.demo', role: 'admin' },
-  { id: 'profile-teacher', fullName: 'Paolo Reyes', email: 'teacher@eskwelahub.demo', role: 'teacher' },
-  { id: 'profile-1', fullName: 'Ana Dela Cruz', email: 'ana@eskwelahub.demo', role: 'student' },
-  { id: 'profile-2', fullName: 'Luis Mendoza', email: 'luis@eskwelahub.demo', role: 'student' },
-  { id: 'profile-3', fullName: 'Bea Garcia', email: 'bea@eskwelahub.demo', role: 'student' },
-  { id: 'profile-4', fullName: 'Noah Ramos', email: 'noah@eskwelahub.demo', role: 'student' },
-  { id: 'profile-5', fullName: 'Mika Flores', email: 'mika@eskwelahub.demo', role: 'student' },
+  ...staffProfiles,
+  ...studentsSeed.map((student) => ({ id: student.profileId, fullName: student.studentName, email: `${student.studentNumber}@eskwelahub.demo`.toLowerCase(), role: 'student' as const })),
 ]
 
-export const sections: Section[] = [
-  { id: 'section-9a', name: 'Mahogany', gradeLevel: 9, adviserId: 'profile-teacher', schoolYear: '2026-2027', capacity: 40 },
-  { id: 'section-8b', name: 'Sampaguita', gradeLevel: 8, adviserId: null, schoolYear: '2026-2027', capacity: 40 },
-  { id: 'section-10a', name: 'Narra', gradeLevel: 10, adviserId: null, schoolYear: '2026-2027', capacity: 38 },
-]
+export const students: Student[] = studentsSeed.map(({ studentName: _studentName, ...student }) => student)
 
-export const students: Student[] = [
-  { id: 'student-1', profileId: 'profile-1', studentNumber: '2026-0001', gradeLevel: 9, sectionId: 'section-9a', status: 'active', guardianName: 'Rosa Dela Cruz', guardianContact: '0917 555 0101' },
-  { id: 'student-2', profileId: 'profile-2', studentNumber: '2026-0002', gradeLevel: 9, sectionId: 'section-9a', status: 'active', guardianName: 'Mario Mendoza', guardianContact: '0917 555 0102' },
-  { id: 'student-3', profileId: 'profile-3', studentNumber: '2026-0003', gradeLevel: 8, sectionId: 'section-8b', status: 'active', guardianName: 'Liza Garcia', guardianContact: '0917 555 0103' },
-  { id: 'student-4', profileId: 'profile-4', studentNumber: '2026-0004', gradeLevel: 10, sectionId: null, status: 'active', guardianName: 'Ramon Ramos', guardianContact: '0917 555 0104' },
-  { id: 'student-5', profileId: 'profile-5', studentNumber: '2026-0005', gradeLevel: 9, sectionId: 'section-9a', status: 'active', guardianName: 'Nina Flores', guardianContact: '0917 555 0105' },
-]
+const subjectNames = [
+  ['MATH', 'Mathematics'], ['ENG', 'English'], ['SCI', 'Science'], ['FIL', 'Filipino'],
+  ['AP', 'Araling Panlipunan'], ['MAPEH', 'MAPEH'], ['TLE', 'Technology and Livelihood Education'], ['ESP', 'Values Education'],
+] as const
+export const subjects: Subject[] = [7, 8, 9, 10, 11, 12].flatMap((gradeLevel) => subjectNames.map(([code, name]) => ({
+  id: `subject-${gradeLevel}-${code.toLowerCase()}`,
+  code: `${code}-${gradeLevel}`,
+  name,
+  gradeLevel,
+})))
 
-export const subjects: Subject[] = [
-  { id: 'subject-math', code: 'MATH-9', name: 'Mathematics', gradeLevel: 9 },
-  { id: 'subject-eng', code: 'ENG-9', name: 'English', gradeLevel: 9 },
-  { id: 'subject-sci', code: 'SCI-9', name: 'Science', gradeLevel: 9 },
-  { id: 'subject-ap', code: 'AP-9', name: 'Araling Panlipunan', gradeLevel: 9 },
-]
+export const sectionSubjects: SectionSubject[] = sections.flatMap((section) => subjects.filter((subject) => subject.gradeLevel === section.gradeLevel).map((subject, index) => ({
+  sectionId: section.id,
+  subjectId: subject.id,
+  teacherId: index % 2 === 0 ? section.adviserId : teacherByGrade[section.gradeLevel],
+  schedule: `${['Mon/Wed', 'Tue/Thu', 'Mon/Wed', 'Tue/Thu'][index % 4]} · ${['8:00 AM', '9:30 AM', '1:00 PM', '2:30 PM'][index % 4]}`,
+})))
 
-export const grades: Grade[] = [
-  { id: 'grade-1', studentId: 'student-1', subjectId: 'subject-math', quarter: 1, grade: 89, teacherId: 'profile-teacher' },
-  { id: 'grade-2', studentId: 'student-1', subjectId: 'subject-eng', quarter: 1, grade: 93, teacherId: 'profile-teacher' },
-  { id: 'grade-3', studentId: 'student-2', subjectId: 'subject-sci', quarter: 1, grade: 87, teacherId: 'profile-teacher' },
-  { id: 'grade-4', studentId: 'student-3', subjectId: 'subject-ap', quarter: 1, grade: 91, teacherId: 'profile-teacher' },
-]
+export const grades: Grade[] = students.flatMap((student, studentIndex) => {
+  if (studentIndex >= 84) return []
+  const teacherId = sections.find((section) => section.id === student.sectionId)?.adviserId ?? teacherByGrade[student.gradeLevel]
+  return subjects.filter((subject) => subject.gradeLevel === student.gradeLevel).map((subject, subjectIndex) => ({
+    id: `grade-${student.id}-${subject.id}`,
+    studentId: student.id,
+    subjectId: subject.id,
+    quarter: 1,
+    grade: 82 + ((studentIndex * 3 + subjectIndex * 5) % 17),
+    teacherId: teacherId!,
+  }))
+})
 
-export const enrollments: Enrollment[] = [
-  { id: 'enrollment-1', studentId: 'student-1', schoolYear: '2026-2027', status: 'pending', submittedAt: '2026-12-25T14:15:00+08:00', reviewedBy: null, reviewedAt: null },
-  { id: 'enrollment-2', studentId: 'student-2', schoolYear: '2026-2027', status: 'approved', submittedAt: '2026-11-22T09:10:00+08:00', reviewedBy: 'profile-admin', reviewedAt: '2026-11-22T10:20:00+08:00' },
-  { id: 'enrollment-3', studentId: 'student-3', schoolYear: '2026-2027', status: 'approved', submittedAt: '2026-10-18T11:30:00+08:00', reviewedBy: 'profile-admin', reviewedAt: '2026-10-19T08:40:00+08:00' },
-  { id: 'enrollment-4', studentId: 'student-4', schoolYear: '2026-2027', status: 'pending', submittedAt: '2026-09-15T08:15:00+08:00', reviewedBy: null, reviewedAt: null },
-  { id: 'enrollment-5', studentId: 'student-5', schoolYear: '2026-2027', status: 'approved', submittedAt: '2026-08-04T13:10:00+08:00', reviewedBy: 'profile-admin', reviewedAt: '2026-08-05T09:00:00+08:00' },
-]
+export const enrollments: Enrollment[] = students.map((student, index) => {
+  const month = 6 + (index % 6)
+  const day = 2 + Math.floor(index / 6) % 25
+  const submittedAt = new Date(Date.UTC(2026, month, day, 9, 15)).toISOString()
+  const status = index < 84 ? 'approved' : index < 114 ? 'pending' : 'rejected'
+  const reviewedAt = status === 'pending' ? null : new Date(Date.UTC(2026, month, Math.min(day + 1, 28), 10, 20)).toISOString()
+  return {
+    id: `enrollment-${student.id}`,
+    studentId: student.id,
+    schoolYear: '2026-2027',
+    status,
+    submittedAt,
+    reviewedBy: status === 'pending' ? null : 'profile-admin',
+    reviewedAt,
+    requestedGradeLevel: student.gradeLevel,
+    preferredSectionId: student.sectionId,
+    guardianName: student.guardianName,
+    guardianContact: student.guardianContact,
+  }
+})
 
 export const documentRequests: DocumentRequest[] = [
-  { id: 'document-1', studentId: 'student-1', documentType: 'Certificate of Enrollment', status: 'submitted', requestedAt: '2026-12-26T09:05:00+08:00', readyAt: null },
-  { id: 'document-2', studentId: 'student-3', documentType: 'Form 137', status: 'processing', requestedAt: '2026-12-25T13:40:00+08:00', readyAt: null },
-  { id: 'document-3', studentId: 'student-2', documentType: 'Good Moral Certificate', status: 'ready', requestedAt: '2026-12-24T11:00:00+08:00', readyAt: '2026-12-26T08:00:00+08:00' },
+  { id: 'document-001', studentId: students[0].id, documentType: 'Certificate of Enrollment', status: 'ready', requestedAt: '2026-12-26T09:05:00+08:00', readyAt: '2026-12-26T15:00:00+08:00' },
+  { id: 'document-002', studentId: students[1].id, documentType: 'Good Moral Certificate', status: 'processing', requestedAt: '2026-12-25T13:40:00+08:00', readyAt: null },
+  { id: 'document-003', studentId: students[2].id, documentType: 'Form 137', status: 'submitted', requestedAt: '2026-12-24T11:00:00+08:00', readyAt: null },
+  { id: 'document-004', studentId: students[4].id, documentType: 'Certificate of Enrollment', status: 'released', requestedAt: '2026-12-20T10:00:00+08:00', readyAt: '2026-12-21T10:00:00+08:00' },
+  { id: 'document-005', studentId: students[25].id, documentType: 'Transcript of Records', status: 'submitted', requestedAt: '2026-12-19T11:00:00+08:00', readyAt: null },
+  { id: 'document-006', studentId: students[48].id, documentType: 'Good Moral Certificate', status: 'ready', requestedAt: '2026-12-18T08:30:00+08:00', readyAt: '2026-12-19T13:00:00+08:00' },
 ]
 
 export const missingRequirements: MissingRequirement[] = [
-  { studentId: 'student-1', items: ['Report card'] },
-  { studentId: 'student-4', items: ['PSA birth certificate', 'Proof of address'] },
+  { studentId: students[84].id, items: ['Report card'] },
+  { studentId: students[89].id, items: ['PSA birth certificate', 'Proof of address'] },
+  { studentId: students[102].id, items: ['Good moral certificate'] },
 ]
 
 export const activityLog: ActivityEvent[] = [
-  { id: 'activity-1', actor: 'Mara Santos', action: 'approved enrollment for', target: 'Luis Mendoza', occurredAt: '2026-11-22T10:20:00+08:00' },
-  { id: 'activity-2', actor: 'Mara Santos', action: 'marked a document ready for', target: 'Luis Mendoza', occurredAt: '2026-12-26T08:00:00+08:00' },
+  { id: 'activity-1', actor: 'Mara Santos', action: 'approved enrollment for', target: 'Ana Dela Cruz', occurredAt: '2026-07-03T10:20:00+08:00' },
+  { id: 'activity-2', actor: 'Mara Santos', action: 'marked a document ready for', target: 'Ana Dela Cruz', occurredAt: '2026-12-26T15:00:00+08:00' },
   { id: 'activity-3', actor: 'Paolo Reyes', action: 'updated a grade for', target: 'Ana Dela Cruz', occurredAt: '2026-12-25T15:45:00+08:00' },
 ]
