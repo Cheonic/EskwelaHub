@@ -1,6 +1,6 @@
 export type UserRole = 'admin' | 'teacher' | 'student'
 export type EnrollmentStatus = 'pending' | 'approved' | 'rejected'
-export type StudentStatus = 'active' | 'inactive' | 'graduated'
+export type StudentStatus = 'active' | 'pending' | 'rejected' | 'inactive' | 'graduated'
 export type DocumentRequestStatus = 'submitted' | 'processing' | 'ready' | 'released' | 'rejected'
 
 export interface Profile {

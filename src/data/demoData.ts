@@ -37,7 +37,10 @@ export const sections: Section[] = [7, 8, 9, 10, 11, 12].flatMap((gradeLevel) =>
 const firstNames = ['Ana', 'Luis', 'Bea', 'Noah', 'Mika', 'Carlo', 'Ella', 'Jomar', 'Kyla', 'Nico', 'Trisha', 'Diego', 'Sofia', 'Rafael', 'Mina', 'Paolo', 'Lara', 'Ethan', 'Tala', 'Marco']
 const lastNames = ['Dela Cruz', 'Mendoza', 'Garcia', 'Ramos', 'Flores', 'Santos']
 const forcedGrades = [9, 9, 8, 10, 9]
-const gradeLevels = [...forcedGrades, ...[7, 8, 9, 10, 11, 12].flatMap((gradeLevel) => Array.from({ length: 20 - forcedGrades.filter((forced) => forced === gradeLevel).length }, () => gradeLevel))]
+const gradeCounts: Record<number, number> = { 7: 17, 8: 19, 9: 22, 10: 20, 11: 21, 12: 21 }
+const approvedByGrade: Record<number, number> = { 7: 12, 8: 13, 9: 16, 10: 14, 11: 15, 12: 14 }
+const pendingByGrade: Record<number, number> = { 7: 4, 8: 5, 9: 5, 10: 5, 11: 5, 12: 6 }
+const gradeLevels = [...forcedGrades, ...[7, 8, 9, 10, 11, 12].flatMap((gradeLevel) => Array.from({ length: gradeCounts[gradeLevel] - forcedGrades.filter((forced) => forced === gradeLevel).length }, () => gradeLevel))]
 const studentsSeed = Array.from({ length: 120 }, (_, index) => {
   const gradeLevel = gradeLevels[index]
   const inGrade = gradeLevels.slice(0, index).filter((level) => level === gradeLevel).length
@@ -49,7 +52,7 @@ const studentsSeed = Array.from({ length: 120 }, (_, index) => {
     studentNumber: `2026-${String(ordinal).padStart(4, '0')}`,
     gradeLevel,
     sectionId: section.id,
-    status: 'active' as const,
+    status: inGrade < approvedByGrade[gradeLevel] ? 'active' as const : inGrade < approvedByGrade[gradeLevel] + pendingByGrade[gradeLevel] ? 'pending' as const : 'rejected' as const,
     guardianName: `${firstNames[(index + 7) % firstNames.length]} ${lastNames[(index + 2) % lastNames.length]}`,
     guardianContact: `0917 555 ${String(1000 + ordinal).slice(-4, -2)} ${String(1000 + ordinal).slice(-2)}`,
     studentName: `${firstNames[index % firstNames.length]} ${lastNames[Math.floor(index / firstNames.length) % lastNames.length]}`,
@@ -82,7 +85,7 @@ export const sectionSubjects: SectionSubject[] = sections.flatMap((section) => s
 })))
 
 export const grades: Grade[] = students.flatMap((student, studentIndex) => {
-  if (studentIndex >= 84) return []
+  if (student.status !== 'active') return []
   const teacherId = sections.find((section) => section.id === student.sectionId)?.adviserId ?? teacherByGrade[student.gradeLevel]
   return subjects.filter((subject) => subject.gradeLevel === student.gradeLevel).map((subject, subjectIndex) => ({
     id: `grade-${student.id}-${subject.id}`,
@@ -94,11 +97,20 @@ export const grades: Grade[] = students.flatMap((student, studentIndex) => {
   }))
 })
 
+const enrollmentMonthCounts = [14, 17, 19, 21, 23, 26]
+const monthForEnrollmentIndex = (index: number) => {
+  let cumulative = 0
+  for (let monthIndex = 0; monthIndex < enrollmentMonthCounts.length; monthIndex += 1) {
+    cumulative += enrollmentMonthCounts[monthIndex]
+    if (index < cumulative) return 6 + monthIndex
+  }
+  return 11
+}
 export const enrollments: Enrollment[] = students.map((student, index) => {
-  const month = 6 + (index % 6)
-  const day = 2 + Math.floor(index / 6) % 25
+  const month = monthForEnrollmentIndex(index)
+  const day = 2 + ((index * 7 + Math.floor(index / 9) * 3) % 26)
   const submittedAt = new Date(Date.UTC(2026, month, day, 9, 15)).toISOString()
-  const status = index < 84 ? 'approved' : index < 114 ? 'pending' : 'rejected'
+  const status: Enrollment['status'] = student.status === 'active' ? 'approved' : student.status === 'pending' ? 'pending' : 'rejected'
   const reviewedAt = status === 'pending' ? null : new Date(Date.UTC(2026, month, Math.min(day + 1, 28), 10, 20)).toISOString()
   return {
     id: `enrollment-${student.id}`,

@@ -74,3 +74,7 @@
   .role-section-row { flex-wrap: wrap; }
   .role-section-row>button { min-height: 36px; margin-left: auto; font-size: 9px; }
 }
+
+.role-arrow { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 6px; color: #8d88df; font-size: 13px; text-decoration: none; transition: color .15s,background .15s; }
+.role-arrow:hover,.role-arrow:focus-visible { color: #5b55d7; background: #f0efff; }
+.role-arrow:focus-visible { outline: 2px solid #8d88df; outline-offset: 2px; }
